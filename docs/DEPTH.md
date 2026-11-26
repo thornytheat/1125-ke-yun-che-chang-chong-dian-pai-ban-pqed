@@ -12,6 +12,7 @@ AI/ML / 传统ML · 公交回场电量回归、峰段容量与充电分派
 | M4 | 插枪窗口 | 半开维护窗与无障碍车位过滤，按馈线实际功率生成 15 分钟槽 | `src/depotload/plug_windows/occupancy.py` `src/depotload/plug_windows/contracts.py` `src/depotload/plug_windows/service.py` | `tests/test_plug_windows.py` |
 | M5 | 峰段分派 | 车次优先级、双枪互斥和馈线共享功率，无法补足整班电量时回退试排 | `src/depotload/depot_allocation/priority.py` `src/depotload/depot_allocation/contracts.py` `src/depotload/depot_allocation/service.py` | `tests/test_depot_allocation.py` |
 | M6 | 交班验算 | 独立功率与交班电量守恒验算，变更依赖后证据签名失效 | `src/depotload/dispatch_recheck/reconciliation.py` `src/depotload/dispatch_recheck/contracts.py` `src/depotload/dispatch_recheck/service.py` | `tests/test_dispatch_recheck.py` |
+| M7 | 跳闸恢复 | 已核实电量抵扣一次，按离场先后续充/换枪/转人工，恢复单独立验算 | `src/depotload/recovery/verified_energy.py` `src/depotload/recovery/planner.py` `src/depotload/recovery/service.py` | `tests/test_recovery_arrangement.py` |
 
 ## 边界案例
 
@@ -28,3 +29,7 @@ AI/ML / 传统ML · 公交回场电量回归、峰段容量与充电分派
 | TRAP-44 | 留出校准无法确认分布外线路 | 直接套用历史上界 | 保序残差秩与训练距离拒放 | `src/depotload/range_regression/fitting.py` | `tests/test_range_regression.py::test_outside_manually_held` |
 | TRAP-53 | 不同长度路线到达同一批 | 使用批内均值归一化 | 冻结训练尺度逐条推断 | `src/depotload/range_regression/fitting.py` | `tests/test_range_regression.py::test_batch_invariance` |
 | TRAP-54 | 上游负荷参数修改 | 沿用上次排班验算 | 对配置与证据内容签名 | `src/depotload/dispatch_recheck/reconciliation.py` | `tests/test_dispatch_recheck.py::test_checks_source_config_changes` |
+| TRAP-61 | 跳闸恢复重复补已充入电量 | 重复回执或重排时再次累加 | 同键回执去重、单版抵扣一次 | `src/depotload/recovery/verified_energy.py` | `tests/test_recovery_arrangement.py::test_verified_energy_sums_each_slot_once_without_double_charge` |
+| TRAP-62 | 恢复窗口挤占只赶得上一班的车 | 先给已插枪车续充 | 按离场先后排序 | `src/depotload/recovery/planner.py` | `tests/test_recovery_arrangement.py::test_earlier_departure_wins_contested_slot` |
+| TRAP-63 | 恢复单超出原馈线功率 | 忽略本班已发生充电 | 同格余量先扣已发生充电 | `src/depotload/recovery/planner.py` | `tests/test_recovery_arrangement.py::test_recovery_respects_original_feeder_power_with_metered_load` |
+| TRAP-64 | 晚到故障记录改写已交班旧版 | 任意时刻并入事件 | 可见时点切窗，晚到单列 | `src/depotload/dispatch_recheck/circuit_incidents.py` | `tests/test_recovery_arrangement.py::test_late_breaker_notice_does_not_rewrite_prior_snapshot` |

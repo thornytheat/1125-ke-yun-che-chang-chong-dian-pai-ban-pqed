@@ -32,6 +32,19 @@ def load_events(entries, now):
         known[item.circuit].append(item)
     return {key: tuple(sorted(group,key=lambda r:(r.began,r.ended,r.trace))) for key,group in sorted(known.items())}
 
+def withheld_events(entries, now):
+    """晚到记录：可见时点晚于当前交班时点，只单列，不并入本版恢复安排。"""
+    held={}
+    for raw in entries:
+        item=Event(**raw)
+        if item.reported<=now:
+            continue
+        held[item.trace]=item
+    return [{"trace":item.trace,"circuit":item.circuit,"began":item.began,
+             "ended":item.ended,"kind":item.type,"visibility":item.reported}
+            for item in sorted(held.values(),key=lambda r:(r.reported,r.trace))]
+
+
 def non_callable(feeds, events, grain=15):
     if grain<=0:
         raise ValueError("事件时段粒度须为正")

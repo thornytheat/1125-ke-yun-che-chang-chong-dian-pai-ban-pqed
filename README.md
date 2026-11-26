@@ -18,6 +18,7 @@ docker compose up --build -d
 - 插枪窗口 `plug_windows`
 - 峰段分派 `depot_allocation`
 - 交班验算 `dispatch_recheck`
+- 跳闸恢复 `recovery`
 
 ## 查看运行结果
 
